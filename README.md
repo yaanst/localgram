@@ -10,8 +10,9 @@ No app store, no backend, no build step. It uses plain HTML, CSS and JavaScript.
 - **Daily** puzzle (seeded by the local date, the same on every device) and **Random** mode.
 - Every puzzle is generated in code and checked with a line solver, so it has a **unique solution reachable by logic alone**.
 - Tap to fill, Fill/X toggle, drag to paint (the stroke locks to its row or column), undo/redo, restart, timer.
-- Optional "Check mistakes" highlighting, clue dimming, haptics, and a win celebration with the solved picture.
-- Theme: **Auto** (follows the system setting, the default), **Light** or **Dark**.
+- Clue dimming, and a win animation that inks in the solved picture row by row.
+- Settings sheet (⚙): optional "Check mistakes" highlighting, vibration, and theme: **Auto** (follows the system setting, the default), **Light** or **Dark**.
+- On narrow screens a wide board slides sideways: drag on the clues or the blank space around the grid.
 - All state lives in `localStorage`: the puzzle in progress (one per mode and size), completed puzzles, best times and settings.
 
 ## Files
@@ -23,7 +24,7 @@ No app store, no backend, no build step. It uses plain HTML, CSS and JavaScript.
 | `game.js` | **Core** (RNG, line solver, generator; testable in Node) + **App** (UI) |
 | `sw.js` | Service worker: pre-caches assets, serves cache-first |
 | `manifest.webmanifest` | Install metadata |
-| `icons/` | 192/512 px icons (`python3 icons/make_icons.py` regenerates them; needs Pillow) |
+| `icons/` | 192/512 px icons plus a 512 px maskable icon (`python3 icons/make_icons.py` regenerates them; needs Pillow) |
 | `tests/` | Generator tests (Node) and end-to-end test (Playwright) |
 
 ## Run locally

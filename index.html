@@ -13,7 +13,7 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="LocalGram">
-  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/icon-maskable-512.png">
   <link rel="icon" type="image/png" href="icons/icon-192.png">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="stylesheet" href="style.css">
@@ -26,10 +26,27 @@
   </script>
 </head>
 <body>
+  <!-- Shared icon shapes, drawn once and reused with <use>. -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></symbol>
+      <symbol id="i-redo" viewBox="0 0 24 24"><path d="m15 14 5-5-5-5M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></symbol>
+      <symbol id="i-erase" viewBox="0 0 24 24"><path d="m14 4 6 6-9 9H6l-3-3a1.5 1.5 0 0 1 0-2zM9 9l6 6M11 19h10"/></symbol>
+      <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/><circle cx="12" cy="12" r="6.5"/></symbol>
+      <symbol id="i-cross" viewBox="0 0 24 24"><path d="M5.5 5.2c4.2 4.6 8.5 9 13.3 13.6M18.6 5c-4.4 4.3-8.6 9-13.2 13.9"/></symbol>
+    </defs>
+  </svg>
+
   <main class="app">
     <header class="top">
       <h1>LocalGram</h1>
-      <div class="timer" id="timer" aria-label="Elapsed time">0:00</div>
+      <div class="clock">
+        <span class="timer" id="timer" aria-label="Elapsed time">0:00</span>
+        <span class="best" id="best"></span>
+      </div>
+      <button class="icon-btn ghost" id="open-settings" aria-label="Settings" title="Settings">
+        <svg class="ico"><use href="#i-gear"/></svg>
+      </button>
     </header>
 
     <!-- Mode and size pickers -->
@@ -45,57 +62,61 @@
       </div>
     </nav>
 
-    <p class="status" id="status"></p>
+    <div class="info">
+      <span class="status" id="status"></span>
+      <button class="link-btn" id="new-random">New puzzle</button>
+    </div>
 
     <!-- The board: corner | column clues / row clues | cells -->
     <section class="board-wrap">
       <div class="board" id="board">
-        <div class="corner"></div>
+        <div class="corner" id="corner" aria-hidden="true"></div>
         <div class="col-clues" id="col-clues"></div>
         <div class="row-clues" id="row-clues"></div>
         <div class="cells" id="cells" aria-label="Puzzle grid"></div>
       </div>
     </section>
 
-    <!-- Main controls -->
+    <!-- Main controls, pinned to the bottom of the screen -->
     <div class="toolbar">
       <div class="seg tool" id="tool-picker" role="group" aria-label="Tool">
-        <button data-tool="fill" aria-label="Fill"><span class="ico-fill"></span>Fill</button>
-        <button data-tool="cross" aria-label="Mark empty"><span class="ico-cross"></span>X</button>
+        <button data-tool="fill"><span class="ico-fill"></span>Fill</button>
+        <button data-tool="cross" aria-label="Mark empty"><svg class="ico"><use href="#i-cross"/></svg>Mark</button>
       </div>
-      <button class="icon-btn" id="undo" aria-label="Undo" title="Undo">↶</button>
-      <button class="icon-btn" id="redo" aria-label="Redo" title="Redo">↷</button>
-      <button class="icon-btn" id="restart" aria-label="Restart" title="Restart">⟲</button>
-      <button class="icon-btn" id="new-random" aria-label="New random puzzle" title="New puzzle">＋</button>
-    </div>
-
-    <div class="options">
-      <label class="switch"><input type="checkbox" id="opt-check"><span>Check mistakes</span></label>
-      <label class="switch"><input type="checkbox" id="opt-haptics"><span>Vibration</span></label>
-      <div class="theme">
-        <span>Theme</span>
-        <div class="seg" id="theme-picker" role="group" aria-label="Theme">
-          <button data-theme="system">Auto</button>
-          <button data-theme="light">Light</button>
-          <button data-theme="dark">Dark</button>
-        </div>
-      </div>
+      <button class="icon-btn" id="undo" aria-label="Undo" title="Undo"><svg class="ico"><use href="#i-undo"/></svg></button>
+      <button class="icon-btn" id="redo" aria-label="Redo" title="Redo"><svg class="ico"><use href="#i-redo"/></svg></button>
+      <button class="icon-btn" id="restart" aria-label="Restart" title="Restart"><svg class="ico"><use href="#i-erase"/></svg></button>
     </div>
   </main>
+
+  <!-- Settings sheet -->
+  <dialog class="sheet" id="settings" aria-labelledby="settings-title">
+    <h2 id="settings-title">Settings</h2>
+    <label class="row"><span>Check mistakes</span><input type="checkbox" id="opt-check"></label>
+    <label class="row"><span>Vibration</span><input type="checkbox" id="opt-haptics"></label>
+    <div class="row">
+      <span>Theme</span>
+      <div class="seg" id="theme-picker" role="group" aria-label="Theme">
+        <button data-theme="system">Auto</button>
+        <button data-theme="light">Light</button>
+        <button data-theme="dark">Dark</button>
+      </div>
+    </div>
+    <button class="primary wide" id="close-settings">Done</button>
+  </dialog>
 
   <!-- Win dialog -->
   <div class="overlay" id="win" hidden>
     <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="win-title">
-      <h2 id="win-title">Solved!</h2>
+      <h2 id="win-title">Solved</h2>
       <canvas id="win-image" width="160" height="160" aria-label="Solved picture"></canvas>
       <p id="win-text"></p>
       <div class="dialog-actions">
-        <button id="win-close">Close</button>
-        <button id="win-next" class="primary">New random</button>
+        <button id="win-close">Back to board</button>
+        <button id="win-next" class="primary">New puzzle</button>
       </div>
     </div>
   </div>
-  <div class="confetti" id="confetti" aria-hidden="true"></div>
 
   <div class="toast" id="toast" hidden></div>
 
