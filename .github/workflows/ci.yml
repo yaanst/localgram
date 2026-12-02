@@ -3,6 +3,12 @@ name: CI
 on:
   push:
   pull_request:
+
+# Least privilege: the job only reads the code, so limit the GITHUB_TOKEN
+# to read access (fixes CodeQL "Workflow does not contain permissions").
+permissions:
+  contents: read
+
 jobs:
   test:
     runs-on: ubuntu-latest
