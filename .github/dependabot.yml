@@ -1,0 +1,19 @@
+# Dependabot keeps the SHA-pinned GitHub Actions in .github/workflows up to date.
+# It opens a PR that updates both the commit SHA and the "# vX.Y.Z" comment.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    # Only propose releases that have been public for a week, giving the
+    # community time to catch a bad or compromised release first.
+    cooldown:
+      default-days: 7
+    # One PR for all action updates keeps the trunk history small.
+    groups:
+      github-actions:
+        patterns:
+          - "*"
+    commit-message:
+      prefix: ci
