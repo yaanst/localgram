@@ -276,7 +276,8 @@ if (typeof document !== 'undefined') (function App() {
     board: $('board'), cells: $('cells'), rowClues: $('row-clues'), colClues: $('col-clues'),
     timer: $('timer'), status: $('status'), undo: $('undo'), redo: $('redo'),
     restart: $('restart'), newRandom: $('new-random'), check: $('opt-check'), haptics: $('opt-haptics'),
-    win: $('win'), winText: $('win-text'), winImage: $('win-image'), toast: $('toast'), confetti: $('confetti'),
+    win: $('win'), winText: $('win-text'), winImage: $('win-image'), toast: $('toast'),
+    best: $('best'), corner: $('corner'), settings: $('settings'),
   };
 
   const n = () => puzzle.size;
@@ -357,6 +358,8 @@ if (typeof document !== 'undefined') (function App() {
     const size = n();
     el.board.style.setProperty('--n', size);
     el.board.classList.toggle('solved', solved);
+    el.board.classList.remove('reveal');
+    el.board.classList.toggle('zebra', size >= 10);
 
     el.colClues.replaceChildren(...puzzle.cols.map((clue) => clueEl(clue)));
     el.rowClues.replaceChildren(...puzzle.rows.map((clue) => clueEl(clue)));
@@ -404,14 +407,24 @@ if (typeof document !== 'undefined') (function App() {
     let cell = 40;
     let font = 14;
     for (let pass = 0; pass < 3; pass++) {
-      font = Math.max(10, Math.min(15, Math.round(cell * 0.46)));
+      font = Math.max(10, Math.min(19, Math.round(cell * 0.46)));
       const rowW = Math.max(...puzzle.rows.map((clue) =>
         clue.reduce((w, num) => w + String(num).length * font * 0.62, 0) + (clue.length - 1) * font * 0.45));
       cell = Math.floor((avail - rowW - 4) / size);
     }
+    // Also respect the height left between the pickers and the toolbar,
+    // so small grids can grow to fill the screen without pushing it off.
+    const wrap = el.board.parentElement;
+    const app = wrap.parentElement;
+    const gap = parseFloat(getComputedStyle(app).rowGap) || 0;
+    const others = [...app.children].filter((c) => c !== wrap)
+      .reduce((h, c) => h + c.offsetHeight + gap, parseFloat(getComputedStyle(app).paddingTop) || 0);
+    const wrapH = window.innerHeight - others;
+    const colClueH = Math.max(...puzzle.cols.map((c) => Math.max(1, c.length))) * font * 1.2 + 12;
+    const maxCell = wrapH > 0 ? Math.min(64, Math.floor((wrapH - colClueH - 4) / size)) : 44;
     const minCell = size <= 10 ? 28 : 18;
-    cell = Math.max(minCell, Math.min(44, cell));
-    font = Math.max(10, Math.min(15, Math.round(cell * 0.46)));
+    cell = Math.max(minCell, Math.min(maxCell, cell));
+    font = Math.max(10, Math.min(19, Math.round(cell * 0.46)));
     el.board.style.setProperty('--cell', `${cell}px`);
     el.board.style.setProperty('--clue-font', `${font}px`);
   }
@@ -448,16 +461,12 @@ if (typeof document !== 'undefined') (function App() {
     const { mode, size } = store.settings;
     const done = store.completed[puzzleId()];
     const best = store.best[size];
-    const parts = [];
-    if (mode === 'daily') {
-      const d = new Date();
-      parts.push(`Daily · ${d.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' })}`);
-    } else {
-      parts.push(`Random #${slot.seed.split(':')[1]}`);
-    }
-    if (done) parts.push(`✓ ${formatTime(done.time)}`);
-    if (best) parts.push(`Best ${size}×${size}: ${formatTime(best)}`);
-    el.status.textContent = parts.join(' · ');
+    const label = mode === 'daily'
+      ? new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })
+      : `Puzzle ${slot.seed.split(':')[1]}`;
+    el.status.textContent = done ? `${label}, solved` : label;
+    el.best.textContent = best ? `Best ${formatTime(best)}` : '';
+    el.newRandom.hidden = mode !== 'random';
   }
 
   function updateControls() {
@@ -466,6 +475,7 @@ if (typeof document !== 'undefined') (function App() {
     document.querySelectorAll('#size-picker button').forEach((b) => b.setAttribute('aria-pressed', Number(b.dataset.size) === s.size));
     document.querySelectorAll('#tool-picker button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.tool === s.tool));
     document.querySelectorAll('#theme-picker button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.theme === s.theme));
+    el.corner.dataset.tool = s.tool;
     el.undo.disabled = solved || !undoStack.length;
     el.redo.disabled = solved || !redoStack.length;
     el.check.checked = s.check;
@@ -621,19 +631,22 @@ if (typeof document !== 'undefined') (function App() {
     if (isBest) store.best[size] = time;
     store.completed[puzzleId()] = { time, at: Date.now() };
     grid.forEach((_, i) => paintCell(i));
-    el.board.classList.add('solved');
+    // Ink the picture in row by row, with a slight left-to-right lean.
+    const step = size > 10 ? 40 : 60;
+    cellEls.forEach((c, i) => c.style.setProperty('--d', `${((i / size) | 0) * step + (i % size) * 12}ms`));
+    el.board.classList.add('solved', 'reveal');
     renderTimer();
     renderStatus();
     haptic([30, 60, 30, 60, 120]);
-    celebrate();
-    setTimeout(() => showWin(time, isBest, prevBest), 700);
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    setTimeout(() => showWin(time, isBest, prevBest), reduce ? 300 : size * step + size * 12 + 700);
   }
 
   function showWin(time, isBest, prevBest) {
     drawSolution(el.winImage);
     el.winText.textContent = isBest
-      ? `Time ${formatTime(time)} — new best for ${n()}×${n()}!`
-      : `Time ${formatTime(time)} · Best ${formatTime(prevBest)}`;
+      ? `${formatTime(time)}, your best ${n()}×${n()} time yet.`
+      : `${formatTime(time)}. Your best is ${formatTime(prevBest)}.`;
     el.win.hidden = false;
     $('win-next').focus();
   }
@@ -650,26 +663,18 @@ if (typeof document !== 'undefined') (function App() {
     }));
   }
 
-  function celebrate() {
-    const colors = ['#22678c', '#856126', '#735293', '#2d7164', '#964c70', '#8dbdd8', '#d0b275', '#91bfaa'];
-    const frag = document.createDocumentFragment();
-    for (let k = 0; k < 60; k++) {
-      const piece = document.createElement('i');
-      piece.style.left = `${Math.random() * 100}%`;
-      piece.style.background = colors[k % colors.length];
-      piece.style.animationDuration = `${1.6 + Math.random() * 1.6}s`;
-      piece.style.animationDelay = `${Math.random() * 0.4}s`;
-      piece.style.setProperty('--dx', `${(Math.random() - 0.5) * 160}px`);
-      frag.appendChild(piece);
-    }
-    el.confetti.replaceChildren(frag);
-    setTimeout(() => el.confetti.replaceChildren(), 4000);
-  }
-
   $('win-close').addEventListener('click', () => { el.win.hidden = true; });
   $('win-next').addEventListener('click', () => { el.win.hidden = true; newRandom(); });
 
   /* ---------------- Settings & pickers ---------------- */
+  $('open-settings').addEventListener('click', () => el.settings.showModal());
+  $('close-settings').addEventListener('click', () => el.settings.close());
+  // Tapping the backdrop closes the sheet too.
+  el.settings.addEventListener('click', (e) => {
+    const r = el.settings.getBoundingClientRect();
+    if (e.clientY < r.top || e.clientY > r.bottom || e.clientX < r.left || e.clientX > r.right) el.settings.close();
+  });
+
   function switchTo(changes) {
     persist();
     pauseTimer();
@@ -764,7 +769,7 @@ if (typeof document !== 'undefined') (function App() {
     const hadController = !!navigator.serviceWorker.controller;
     navigator.serviceWorker.addEventListener('controllerchange', () => {
       // A new version took over. Progress is saved, so reloading is safe.
-      if (hadController) showToast('Update installed — tap to reload', () => location.reload());
+      if (hadController) showToast('Update installed. Tap to reload.', () => location.reload());
     });
     window.addEventListener('load', () => {
       navigator.serviceWorker.register('./sw.js').catch((err) => console.warn('SW registration failed', err));

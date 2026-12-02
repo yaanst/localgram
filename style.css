@@ -1,50 +1,58 @@
 /* LocalGram styles — mobile-first, portrait.
- * Look and palette follow the "Vectors" ATC game (vectorsatc.com):
- * warm paper + slate ink in light mode, muted slate in dark mode,
- * Arial/Helvetica text with monospace numerals, small radii, uppercase labels.
+ * Palette: warm paper + slate ink (light), muted slate (dark).
+ * Signature: the grid reads as graph paper, marked in pencil.
+ * Fine blue-grey minor lines, ink major lines every 5 cells, and
+ * hand-drawn pencil crosses. Everything else stays quiet.
  * Only system fonts are used, so nothing is downloaded and it works offline.
  */
 
 :root {
-  --font-sans: Arial, Helvetica, sans-serif;
-  --font-mono: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
 
   /* Light palette */
   --bg: #eeeee7;          /* paper */
-  --panel: #f7f6ef;       /* surface */
-  --raised: #e2e5df;
+  --panel: #f7f6ef;       /* surface, graph-paper cells */
+  --raised: #e3e6e0;
   --text: #283638;        /* ink */
   --muted: #5e6866;
-  --line: #b8c1bb;
-  --line-strong: #788680;
+  --line: #b8c1bb;        /* control borders */
+  --grid: #c4d2d6;        /* graph-paper minor rule, blue-grey */
+  --grid-major: #4f6466;  /* ink rule every 5 cells */
   --fill: #445f62;        /* slate teal */
-  --cross: #788680;
+  --cross: #6d7a78;       /* graphite */
   --accent: #445f62;
   --accent-text: #f7f6ef;
+  --tool-on: #dde6e4;     /* selected tool: tint, not solid */
   --focus: #225f91;
   --error: #a73943;
-  --clue-done: #b8c1bb;
+  --clue-done: #a9b4ae;
   --shadow: rgb(40 54 56 / 0.25);
 
   --cell: 28px;        /* set from JS to fit the screen */
   --clue-font: 13px;   /* set from JS */
-  --radius: 4px;
+  --radius: 6px;
+
+  /* Pencil cross, as a mask so it takes any colour. Strokes are slightly
+     curved and uneven, like a quick pencil mark. */
+  --pencil-x: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-linecap='round'%3E%3Cpath d='M5.5 5.2c4.2 4.6 8.5 9 13.3 13.6' stroke-width='3'/%3E%3Cpath d='M18.6 5c-4.4 4.3-8.6 9-13.2 13.9' stroke-width='2.5'/%3E%3C/svg%3E");
 }
 
 /* Dark palette: used when the user picks Dark, or picks Auto (default)
    and the system is in dark mode. data-theme is set on <html> by game.js. */
 :root[data-theme="dark"] {
-  --bg: #22292f;          /* paper */
-  --panel: #2a3239;       /* surface */
+  --bg: #22292f;
+  --panel: #2a3239;
   --raised: #313c45;
-  --text: #e5e9ec;        /* ink */
+  --text: #e5e9ec;
   --muted: #a6b1b8;
   --line: #45515a;
-  --line-strong: #6a7a84;
-  --fill: #b3c8d5;        /* soft blue-grey instead of pure white: easier on the eyes */
-  --cross: #6a7a84;
+  --grid: #3a4751;
+  --grid-major: #8193a0;
+  --fill: #b3c8d5;
+  --cross: #8494a0;
   --accent: #b3c8d5;
   --accent-text: #22292f;
+  --tool-on: #3b4c59;
   --focus: #8ec2f0;
   --error: #ef9797;
   --clue-done: #56636c;
@@ -52,17 +60,19 @@
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --bg: #22292f;          /* paper */
-    --panel: #2a3239;       /* surface */
+    --bg: #22292f;
+    --panel: #2a3239;
     --raised: #313c45;
-    --text: #e5e9ec;        /* ink */
+    --text: #e5e9ec;
     --muted: #a6b1b8;
     --line: #45515a;
-    --line-strong: #6a7a84;
-    --fill: #b3c8d5;        /* soft blue-grey instead of pure white: easier on the eyes */
-    --cross: #6a7a84;
+    --grid: #3a4751;
+    --grid-major: #8193a0;
+    --fill: #b3c8d5;
+    --cross: #8494a0;
     --accent: #b3c8d5;
     --accent-text: #22292f;
+    --tool-on: #3b4c59;
     --focus: #8ec2f0;
     --error: #ef9797;
     --clue-done: #56636c;
@@ -100,57 +110,90 @@ button {
   cursor: pointer;
   touch-action: manipulation;
 }
-button:disabled { opacity: 0.4; cursor: default; }
+button:disabled { opacity: 0.35; cursor: default; }
 button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+button.primary { background: var(--accent); color: var(--accent-text); border-color: var(--accent); font-weight: 600; }
 
+.ico {
+  width: 22px; height: 22px; flex: none;
+  fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round;
+}
+
+/* ---------- Page layout ----------
+   A column that fills the screen: header and pickers on top, the board
+   centred in the free space, the toolbar anchored at the bottom. */
 .app {
   max-width: 560px;
+  min-height: 100vh;
+  min-height: 100dvh;
   margin: 0 auto;
-  padding: max(8px, env(safe-area-inset-top)) 8px max(16px, env(safe-area-inset-bottom));
+  padding: max(8px, env(safe-area-inset-top)) 8px 0;
   display: flex;
   flex-direction: column;
   gap: 10px;
 }
 
-.top { display: flex; align-items: center; justify-content: space-between; padding: 0 4px; }
-.top h1 { font-size: 17px; margin: 0; letter-spacing: 0.08em; text-transform: uppercase; }
-.timer { font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-size: 18px; font-weight: 600; }
+.top { display: flex; align-items: center; gap: 12px; padding: 0 0 0 4px; }
+.top h1 { font-size: 19px; font-weight: 700; margin: 0; margin-right: auto; letter-spacing: -0.01em; }
+.clock { display: flex; flex-direction: column; align-items: flex-end; line-height: 1.1; }
+.timer { font-variant-numeric: tabular-nums; font-size: 20px; font-weight: 700; }
+.best { font-variant-numeric: tabular-nums; font-size: 12px; color: var(--muted); }
+.best:empty { display: none; }
 
-.pickers, .toolbar, .options {
-  display: flex; gap: 8px; align-items: center; justify-content: center; flex-wrap: wrap;
-}
+.pickers { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
 
 /* Segmented control */
 .seg { display: inline-flex; border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
-.seg button { border: 0; border-radius: 0; background: var(--panel); min-width: 48px; min-height: 40px;
-  font-size: 13px; letter-spacing: 0.06em; text-transform: uppercase; }
+.seg button { border: 0; border-radius: 0; background: var(--panel); min-width: 48px; min-height: 40px; font-size: 14px; }
 .seg button + button { border-left: 1px solid var(--line); }
 .seg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-text); font-weight: 600; }
 
-.icon-btn { min-width: 44px; min-height: 44px; font-size: 20px; line-height: 1; padding: 0; }
+.icon-btn { min-width: 44px; min-height: 44px; padding: 0; display: inline-grid; place-items: center; }
+.icon-btn.ghost { border-color: transparent; background: transparent; }
 
-.tool button { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px; }
-.ico-fill, .ico-cross { width: 14px; height: 14px; display: inline-block; border-radius: 2px; }
-.ico-fill { background: currentColor; }
-.ico-cross {
-  background:
-    linear-gradient(45deg, transparent 42%, currentColor 42% 58%, transparent 58%),
-    linear-gradient(-45deg, transparent 42%, currentColor 42% 58%, transparent 58%);
+.info {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  min-height: 28px; padding: 0 4px; font-size: 14px; color: var(--muted);
+}
+.link-btn {
+  border: 0; background: none; padding: 4px 0; color: var(--text); font-weight: 600;
+  text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--line);
+}
+.link-btn[hidden] { display: none; }
+
+/* ---------- Toolbar, anchored to the bottom ---------- */
+.toolbar {
+  position: sticky; bottom: 0; margin: auto -8px 0;
+  display: flex; gap: 8px; align-items: center; justify-content: center;
+  padding: 10px 8px max(12px, env(safe-area-inset-bottom));
+  background: var(--bg);
+  border-top: 1px solid var(--line);
 }
 
-.status { margin: 0; text-align: center; color: var(--muted); font-family: var(--font-mono); font-size: 12px; min-height: 18px; }
-
-.options { gap: 16px; font-size: 13px; color: var(--muted); letter-spacing: 0.04em; text-transform: uppercase; }
-.theme { display: inline-flex; align-items: center; gap: 8px; }
-.theme .seg button { min-height: 36px; min-width: 0; padding: 4px 10px; font-size: 12px; }
-.switch { display: inline-flex; align-items: center; gap: 6px; }
-.switch input { width: 18px; height: 18px; accent-color: var(--accent); }
-.options .seg button:not([aria-pressed="true"]) { color: var(--text); }
+/* The tool picker is a mode you stay in, so its selected state is a tint
+   with an outline, distinct from a filled cell. */
+.tool button { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px; }
+.tool button[aria-pressed="true"] {
+  background: var(--tool-on); color: var(--text);
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+.tool .ico { width: 18px; height: 18px; color: var(--cross); stroke-width: 2.2; }
+.ico-fill { flex: none; width: 16px; height: 16px; display: inline-block; border-radius: 2px; background: var(--fill); }
 
 /* ---------- Board ---------- */
-.board-wrap { display: flex; justify-content: center; overflow-x: auto; }
+/* When the board is wider than the screen, it slides sideways: drag on the
+   clues or the blank space around the grid (the grid itself is for drawing).
+   Centring uses auto margins, not justify-content, so the left edge stays
+   reachable when the board overflows. */
+.board-wrap {
+  display: flex; flex: 1 0 auto; min-width: 0;
+  overflow-x: auto; overscroll-behavior-x: contain;
+  touch-action: pan-x pan-y;
+  scrollbar-width: thin;
+}
 
 .board {
+  margin: auto;
   display: grid;
   grid-template-columns: auto auto;
   grid-template-rows: auto auto;
@@ -159,35 +202,49 @@ button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
   -webkit-touch-callout: none;
 }
 
+/* The empty corner shows the active tool, right where your eyes are. */
+.corner { position: relative; }
+.corner::after {
+  content: ""; position: absolute; right: 6px; bottom: 6px;
+  width: min(calc(var(--cell) * 0.8), 26px); height: min(calc(var(--cell) * 0.8), 26px);
+}
+.corner[data-tool="fill"]::after { background: var(--fill); border-radius: 2px; }
+.corner[data-tool="cross"]::after {
+  background: var(--cross);
+  -webkit-mask: var(--pencil-x) center / contain no-repeat;
+  mask: var(--pencil-x) center / contain no-repeat;
+}
+
 .col-clues {
   display: grid;
   grid-template-columns: repeat(var(--n), var(--cell));
   align-items: end;
-  padding-bottom: 3px;
+  padding-bottom: 4px;
 }
 .col-clues .clue {
   display: flex; flex-direction: column; align-items: center; justify-content: flex-end;
-  font-family: var(--font-mono); font-size: var(--clue-font); line-height: 1.15; font-variant-numeric: tabular-nums; font-weight: 600;
+  font-size: var(--clue-font); line-height: 1.2; font-variant-numeric: tabular-nums; font-weight: 700;
+  padding-top: 2px;
 }
 .row-clues {
   display: grid;
   grid-template-rows: repeat(var(--n), var(--cell));
-  padding-right: 4px;
+  padding-right: 5px;
 }
 .row-clues .clue {
-  display: flex; align-items: center; justify-content: flex-end; gap: 0.45em;
-  font-family: var(--font-mono); font-size: var(--clue-font); font-variant-numeric: tabular-nums; font-weight: 600; white-space: nowrap;
+  display: flex; align-items: center; justify-content: flex-end; gap: 0.5em; padding-left: 3px;
+  font-size: var(--clue-font); font-variant-numeric: tabular-nums; font-weight: 700; white-space: nowrap;
 }
 .clue.done { color: var(--clue-done); font-weight: 400; }
-/* Light zebra band on clues to help follow lines */
-.col-clues .clue:nth-child(2n) { background: var(--raised); border-radius: 2px 2px 0 0; }
-.row-clues .clue:nth-child(2n) { background: var(--raised); border-radius: 2px 0 0 2px; }
+/* Light zebra band on clues to help follow lines; only needed on big grids. */
+.board.zebra .col-clues .clue:nth-child(2n) { background: var(--raised); border-radius: 3px 3px 0 0; }
+.board.zebra .row-clues .clue:nth-child(2n) { background: var(--raised); border-radius: 3px 0 0 3px; }
 
 .cells {
   display: grid;
   grid-template-columns: repeat(var(--n), var(--cell));
   grid-template-rows: repeat(var(--n), var(--cell));
-  border: 2px solid var(--line-strong);
+  border: 2px solid var(--grid-major);
   background: var(--panel);
   /* Drawing on the grid must never scroll or zoom the page. */
   touch-action: none;
@@ -198,70 +255,79 @@ button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .row-clues { margin-top: 2px; }
 
 .cell {
-  border-right: 1px solid var(--line);
-  border-bottom: 1px solid var(--line);
+  border-right: 1px solid var(--grid);
+  border-bottom: 1px solid var(--grid);
   position: relative;
 }
 .cell.edge-r { border-right: 0; }
 .cell.edge-b { border-bottom: 0; }
-.cell.major-r { border-right: 2px solid var(--line-strong); }
-.cell.major-b { border-bottom: 2px solid var(--line-strong); }
+.cell.major-r { border-right: 2px solid var(--grid-major); }
+.cell.major-b { border-bottom: 2px solid var(--grid-major); }
 
 .cell.f::after {
   content: ""; position: absolute; inset: 1px; background: var(--fill); border-radius: 1px;
 }
 .cell.x::after {
-  content: ""; position: absolute; inset: 22%;
-  background:
-    linear-gradient(45deg, transparent 43%, var(--cross) 43% 57%, transparent 57%),
-    linear-gradient(-45deg, transparent 43%, var(--cross) 43% 57%, transparent 57%);
+  content: ""; position: absolute; inset: 14%;
+  background: var(--cross);
+  -webkit-mask: var(--pencil-x) center / contain no-repeat;
+  mask: var(--pencil-x) center / contain no-repeat;
 }
 .cell.err.f::after { background: var(--error); }
-.cell.err.x::after {
-  background:
-    linear-gradient(45deg, transparent 40%, var(--error) 40% 60%, transparent 60%),
-    linear-gradient(-45deg, transparent 40%, var(--error) 40% 60%, transparent 60%);
-}
-.cell.hl { background: color-mix(in srgb, var(--accent) 10%, transparent); }
+.cell.err.x::after { background: var(--error); }
 
-/* Solved: hide crosses and show the picture */
-.board.solved .cell.x::after { display: none; }
-.board.solved .cell.f::after { animation: pop 0.5s ease both; }
-.board.solved .cell { border-color: transparent; }
-@keyframes pop { 0% { transform: scale(0.6); } 60% { transform: scale(1.1); } 100% { transform: scale(1); } }
+/* ---------- Solved ----------
+   Crosses fade out, the grid lines recede, and the picture is inked in
+   row by row. --d (per cell) is only set at the moment of winning. */
+.board.solved .cell { border-color: transparent; transition: border-color 0.6s ease; }
+.board.solved .cell.x::after { opacity: 0; transition: opacity 0.4s ease; }
+.board.reveal .cell.f::after { animation: ink 0.45s cubic-bezier(.2,.8,.3,1.2) both; animation-delay: var(--d, 0ms); }
+@keyframes ink { from { transform: scale(0.2); opacity: 0; } to { transform: none; opacity: 1; } }
 
-/* ---------- Win dialog & confetti ---------- */
+/* ---------- Dialogs ---------- */
 .overlay {
   position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
   background: rgb(15 20 22 / 0.5); padding: 16px; z-index: 10;
 }
 .overlay[hidden] { display: none; }
 .dialog {
-  background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 20px; width: min(340px, 100%);
+  background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 20px; width: min(340px, 100%);
   text-align: center; box-shadow: 0 10px 40px var(--shadow); animation: rise 0.35s ease;
 }
-.dialog h2 { margin: 0 0 12px; font-size: 18px; letter-spacing: 0.08em; text-transform: uppercase; }
+.dialog h2 { margin: 0 0 14px; font-size: 20px; }
 .dialog canvas { width: 160px; height: 160px; image-rendering: pixelated; border-radius: 4px; background: var(--bg); border: 1px solid var(--line); }
-.dialog p { margin: 12px 0; font-family: var(--font-mono); font-size: 14px; }
+.dialog p { margin: 12px 0 16px; font-size: 15px; font-variant-numeric: tabular-nums; }
 .dialog-actions { display: flex; gap: 8px; justify-content: center; }
-.dialog-actions .primary { background: var(--accent); color: var(--accent-text); border-color: var(--accent); font-weight: 600; }
 @keyframes rise { from { transform: translateY(20px); opacity: 0; } to { transform: none; opacity: 1; } }
 
-.confetti { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 11; }
-.confetti i {
-  position: absolute; top: -12px; width: 8px; height: 12px; border-radius: 2px;
-  animation: fall linear forwards;
+/* Settings: a sheet that rises from the bottom, near the thumb. */
+.sheet {
+  margin: auto auto 0; width: min(560px, 100%); max-width: 100%;
+  border: 1px solid var(--line); border-bottom: 0; border-radius: 14px 14px 0 0;
+  background: var(--panel); color: var(--text);
+  padding: 18px 16px max(16px, env(safe-area-inset-bottom));
+  box-shadow: 0 -8px 40px var(--shadow);
 }
-@keyframes fall { to { transform: translate3d(var(--dx), 110vh, 0) rotate(720deg); } }
+.sheet[open] { animation: up 0.25s ease; }
+.sheet::backdrop { background: rgb(15 20 22 / 0.45); }
+.sheet h2 { margin: 0 0 8px; font-size: 18px; }
+.sheet .row {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  min-height: 52px; border-bottom: 1px solid var(--line);
+}
+.sheet input[type="checkbox"] { width: 22px; height: 22px; accent-color: var(--accent); }
+.sheet .seg button { min-height: 36px; padding: 4px 12px; }
+.sheet .wide { width: 100%; margin-top: 16px; min-height: 46px; }
+@keyframes up { from { transform: translateY(100%); } to { transform: none; } }
 
 .toast {
-  position: fixed; left: 50%; bottom: max(16px, env(safe-area-inset-bottom)); transform: translateX(-50%);
+  position: fixed; left: 50%; bottom: calc(80px + env(safe-area-inset-bottom)); transform: translateX(-50%);
   background: var(--text); color: var(--bg); padding: 10px 14px; border-radius: var(--radius); font-size: 14px; z-index: 12;
   border: 0;
 }
 .toast[hidden] { display: none; }
 
 @media (prefers-reduced-motion: reduce) {
-  .confetti { display: none; }
-  .board.solved .cell.f::after, .dialog { animation: none; }
+  .board.reveal .cell.f::after, .dialog, .sheet[open] { animation: none; }
+  .board.solved .cell, .board.solved .cell.x::after { transition: none; }
 }

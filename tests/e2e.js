@@ -7,7 +7,7 @@
  *   node tests/e2e.js http://localhost:8123/localgram/ [screenshot-dir]
  *
  * Checks: layout, drag lock, undo, service worker registration,
- * solving + win dialog, offline reload.
+ * solving + win dialog, offline reload, theme, sliding a wide board.
  */
 'use strict';
 const assert = require('assert');
@@ -71,7 +71,7 @@ const shot = async (page, name) => SHOTS && page.screenshot({ path: path.join(SH
   const solutionIdx = puzzle.solution.flat().map((v, i) => (v ? i : -1)).filter((i) => i >= 0);
   for (const i of solutionIdx) await cells.nth(i).tap();
   await page.waitForSelector('#win:not([hidden])', { timeout: 3000 });
-  assert.match(await page.textContent('#win-text'), /Time/);
+  assert.match(await page.textContent('#win-text'), /\d:\d\d/);
   await shot(page, '2-win');
   console.log('✓ solving shows the win dialog');
   await page.click('#win-close');
@@ -98,18 +98,49 @@ const shot = async (page, name) => SHOTS && page.screenshot({ path: path.join(SH
   const DARK = 'rgb(34, 41, 47)';
   const LIGHT = 'rgb(238, 238, 231)';
   assert.strictEqual(await bg(), DARK, 'Auto follows dark system');
+  await page.click('#open-settings');
   await page.click('#theme-picker [data-theme="light"]');
   assert.strictEqual(await bg(), LIGHT, 'Light overrides dark system');
   await page.reload();
   await page.waitForSelector('#cells .cell');
   assert.strictEqual(await bg(), LIGHT, 'Light choice persists');
   await page.emulateMedia({ colorScheme: 'light' });
+  await page.click('#open-settings');
   await page.click('#theme-picker [data-theme="dark"]');
   assert.strictEqual(await bg(), DARK, 'Dark overrides light system');
   await shot(page, '5-theme-dark-override');
   await page.click('#theme-picker [data-theme="system"]');
   assert.strictEqual(await bg(), LIGHT, 'Auto follows light system again');
+  await page.click('#close-settings');
   console.log('✓ theme picker overrides the system setting and persists');
+
+  // 8. On a narrow phone the 15x15 board overflows: its left edge stays visible,
+  //    and a drag on the clues slides it sideways without drawing.
+  const narrow = await browser.newContext({ viewport: { width: 320, height: 568 }, hasTouch: true, isMobile: true });
+  const np = await narrow.newPage();
+  np.on('pageerror', (e) => errors.push(String(e)));
+  await np.goto(URL);
+  await np.click('#size-picker [data-size="15"]');
+  const wrapState = () => np.evaluate(() => {
+    const w = document.querySelector('.board-wrap');
+    return { left: w.scrollLeft, max: w.scrollWidth - w.clientWidth,
+      cluesX: document.querySelector('#row-clues').getBoundingClientRect().left,
+      marks: document.querySelectorAll('#cells .cell.f, #cells .cell.x').length };
+  });
+  const s0 = await wrapState();
+  assert.ok(s0.max > 0 && s0.cluesX >= 0, `board overflows with left edge visible: ${JSON.stringify(s0)}`);
+  const cdp = await narrow.newCDPSession(np);
+  const cc = await np.locator('#col-clues').boundingBox();
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: cc.x + 60, y: cc.y + 10 }] });
+  for (let k = 1; k <= 10; k++) {
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: cc.x + 60 - k * 12, y: cc.y + 10 }] });
+  }
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await np.waitForTimeout(300);
+  const s1 = await wrapState();
+  assert.ok(s1.left > 0 && s1.marks === s0.marks, `drag on clues slides the board: ${JSON.stringify(s1)}`);
+  await narrow.close();
+  console.log('✓ narrow screen: board slides sideways when dragging on the clues');
 
   assert.deepStrictEqual(errors, [], `no page errors: ${errors}`);
   await browser.close();

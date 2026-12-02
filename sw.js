@@ -7,7 +7,7 @@
  * sw.js on each visit; a changed byte installs the new worker, which caches
  * the new files and deletes the old cache on activation.
  */
-const CACHE_VERSION = 'v3';
+const CACHE_VERSION = 'v4';
 const CACHE_NAME = `localgram-${CACHE_VERSION}`;
 
 // Relative URLs resolve against this file's location, so the app works
@@ -20,6 +20,7 @@ const ASSETS = [
   './manifest.webmanifest',
   './icons/icon-192.png',
   './icons/icon-512.png',
+  './icons/icon-maskable-512.png',
 ];
 
 self.addEventListener('install', (event) => {
